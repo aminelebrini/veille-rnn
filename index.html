@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veille – Réseaux de neurones récurrents (RNN)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="progress"><div id="bar"></div></div>
+
+<main class="deck" id="deck">
+
+  <!-- 1. TITRE -->
+  <section class="slide title-slide">
+    <div class="tag">Veille technologique · Deep Learning</div>
+    <h1>Réseaux de neurones <span class="grad">récurrents</span></h1>
+    <p class="lead">Comprendre comment les RNN traitent les données séquentielles, notamment le texte.</p>
+    <div class="meta">Amine Lebrini · Décembre 2026</div>
+    <div class="orbs"><i></i><i></i><i></i></div>
+  </section>
+
+  <!-- 2. SOMMAIRE -->
+  <section class="slide">
+    <h2>Sommaire</h2>
+    <div class="grid cols-2 toc">
+      <div class="card"><span class="num">01</span><h3>Introduction aux RNN</h3><p>Limites des ANN, définition, cas d'usage, ANN vs RNN</p></div>
+      <div class="card"><span class="num">02</span><h3>Fonctionnement d'un SimpleRNN</h3><p>Pas de temps, cellule, état caché, poids partagés</p></div>
+      <div class="card"><span class="num">03</span><h3>Apprentissage d'un RNN</h3><p>Forward propagation, BPTT, fonction Tanh</p></div>
+      <div class="card"><span class="num">04</span><h3>Limites des RNN classiques</h3><p>Vanishing gradient, longues séquences, parallélisation</p></div>
+    </div>
+  </section>
+
+  <!-- 3. POURQUOI PAS ANN -->
+  <section class="slide">
+    <div class="section-label">01 · Introduction</div>
+    <h2>Pourquoi les ANN ne suffisent pas pour les séquences ?</h2>
+    <div class="grid cols-2">
+      <div class="card warn"><h3>Taille d'entrée fixe</h3><p>Un ANN attend un vecteur de taille constante. Or une phrase peut avoir 3 ou 300 mots.</p></div>
+      <div class="card warn"><h3>Aucune notion d'ordre</h3><p>« Le chien mord l'homme » et « L'homme mord le chien » donnent le même sac de mots.</p></div>
+      <div class="card warn"><h3>Pas de mémoire</h3><p>Chaque entrée est traitée indépendamment : le contexte précédent est perdu.</p></div>
+      <div class="card warn"><h3>Pas de partage de poids</h3><p>Un motif appris à une position n'est pas réutilisé à une autre position.</p></div>
+    </div>
+  </section>
+
+  <!-- 4. DEFINITION -->
+  <section class="slide">
+    <div class="section-label">01 · Introduction</div>
+    <h2>Qu'est-ce qu'un RNN ?</h2>
+    <p class="lead">Un <b>Recurrent Neural Network</b> est un réseau doté d'une <b>boucle</b> : la sortie d'un pas de temps est réinjectée comme entrée du suivant. Il possède ainsi une forme de <b>mémoire</b>.</p>
+    <div class="split">
+      <div class="formula-box">
+        <div class="formula">h<sub>t</sub> = tanh( W<sub>xh</sub>·x<sub>t</sub> + W<sub>hh</sub>·h<sub>t−1</sub> + b )</div>
+        <ul class="legend">
+          <li><b>x<sub>t</sub></b> : entrée au temps t (ex. un mot)</li>
+          <li><b>h<sub>t−1</sub></b> : état caché précédent (mémoire)</li>
+          <li><b>h<sub>t</sub></b> : nouvel état caché</li>
+          <li><b>W, b</b> : paramètres appris, <u>les mêmes à chaque pas</u></li>
+        </ul>
+      </div>
+      <svg viewBox="0 0 260 230" class="svg-loop" aria-label="Cellule RNN avec boucle">
+        <rect x="90" y="85" width="80" height="60" rx="14" class="s-cell"/>
+        <text x="130" y="121" class="s-t" text-anchor="middle">RNN</text>
+        <line x1="130" y1="200" x2="130" y2="148" class="s-arrow"/>
+        <text x="130" y="220" class="s-t small" text-anchor="middle">x<tspan dy="3" font-size="9">t</tspan></text>
+        <line x1="130" y1="82" x2="130" y2="30" class="s-arrow"/>
+        <text x="130" y="18" class="s-t small" text-anchor="middle">y<tspan dy="3" font-size="9">t</tspan></text>
+        <path d="M170 105 C 230 105, 230 60, 170 70 L 164 71" class="s-loop"/>
+        <text x="222" y="88" class="s-t small">h</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 5. EXEMPLES -->
+  <section class="slide">
+    <div class="section-label">01 · Introduction</div>
+    <h2>Exemples d'utilisation</h2>
+    <div class="grid cols-4">
+      <div class="card ico"><div class="emoji">📝</div><h3>Traitement du texte</h3><p>Génération, traduction, correction, classification de documents.</p></div>
+      <div class="card ico"><div class="emoji">😊</div><h3>Analyse de sentiments</h3><p>« Ce produit est excellent » → positif. Le contexte change tout.</p></div>
+      <div class="card ico"><div class="emoji">🔮</div><h3>Prédiction de séquences</h3><p>Prochain mot, prochaine lettre, complétion automatique.</p></div>
+      <div class="card ico"><div class="emoji">📈</div><h3>Séries temporelles</h3><p>Météo, bourse, consommation d'énergie, capteurs IoT.</p></div>
+    </div>
+  </section>
+
+  <!-- 6. ANN vs RNN -->
+  <section class="slide">
+    <div class="section-label">01 · Introduction</div>
+    <h2>ANN vs RNN</h2>
+    <table class="cmp">
+      <thead><tr><th>Critère</th><th>ANN (feed-forward)</th><th>RNN</th></tr></thead>
+      <tbody>
+        <tr><td>Flux d'information</td><td>Unidirectionnel, sans boucle</td><td>Avec boucle (récurrence)</td></tr>
+        <tr><td>Taille d'entrée</td><td>Fixe</td><td>Variable (séquence)</td></tr>
+        <tr><td>Ordre des données</td><td>Ignoré</td><td>Pris en compte</td></tr>
+        <tr><td>Mémoire</td><td>Aucune</td><td>État caché h<sub>t</sub></td></tr>
+        <tr><td>Partage des poids</td><td>Non</td><td>Oui, entre les pas de temps</td></tr>
+        <tr><td>Usage typique</td><td>Données tabulaires, images simples</td><td>Texte, audio, séries temporelles</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 7. SEQUENCE & TIME STEP -->
+  <section class="slide">
+    <div class="section-label">02 · SimpleRNN</div>
+    <h2>Séquence et pas de temps (time step)</h2>
+    <p class="lead">Une <b>séquence</b> est une suite ordonnée d'éléments. Chaque élément est traité à un <b>pas de temps</b> t.</p>
+    <div class="tokens" id="tokensStatic">
+      <div class="tok"><small>t = 1</small><span>Le</span></div>
+      <div class="tok"><small>t = 2</small><span>film</span></div>
+      <div class="tok"><small>t = 3</small><span>était</span></div>
+      <div class="tok"><small>t = 4</small><span>vraiment</span></div>
+      <div class="tok"><small>t = 5</small><span>excellent</span></div>
+    </div>
+    <p class="note">Le texte est d'abord transformé en nombres (tokenisation + embedding) : chaque mot devient un vecteur x<sub>t</sub>.</p>
+  </section>
+
+  <!-- 8. CELLULE RNN -->
+  <section class="slide">
+    <div class="section-label">02 · SimpleRNN</div>
+    <h2>Fonctionnement d'une cellule RNN</h2>
+    <div class="split">
+      <ol class="steps">
+        <li><b>Entrée</b> : le mot courant x<sub>t</sub> et l'état précédent h<sub>t−1</sub>.</li>
+        <li><b>Combinaison</b> : W<sub>xh</sub>·x<sub>t</sub> + W<sub>hh</sub>·h<sub>t−1</sub> + b.</li>
+        <li><b>Activation</b> : on applique tanh pour obtenir h<sub>t</sub> ∈ [−1, 1].</li>
+        <li><b>Transmission</b> : h<sub>t</sub> part vers le pas suivant (et éventuellement vers une sortie y<sub>t</sub>).</li>
+      </ol>
+      <svg viewBox="0 0 340 260" class="svg-cell">
+        <rect x="100" y="70" width="140" height="110" rx="18" class="s-cell"/>
+        <text x="170" y="100" class="s-t small" text-anchor="middle">Cellule SimpleRNN</text>
+        <circle cx="140" cy="140" r="16" class="s-node"/><text x="140" y="144" class="s-t small" text-anchor="middle">+</text>
+        <rect x="175" y="123" width="50" height="34" rx="8" class="s-node2"/><text x="200" y="145" class="s-t small" text-anchor="middle">tanh</text>
+        <line x1="156" y1="140" x2="175" y2="140" class="s-arrow"/>
+        <line x1="170" y1="240" x2="170" y2="200" class="s-arrow"/><line x1="170" y1="200" x2="140" y2="200" class="s-arrow"/><line x1="140" y1="200" x2="140" y2="156" class="s-arrow"/>
+        <text x="170" y="256" class="s-t small" text-anchor="middle">x<tspan dy="3" font-size="9">t</tspan></text>
+        <line x1="20" y1="140" x2="124" y2="140" class="s-arrow"/>
+        <text x="20" y="128" class="s-t small">h<tspan dy="3" font-size="9">t−1</tspan></text>
+        <line x1="225" y1="140" x2="320" y2="140" class="s-arrow"/>
+        <text x="300" y="128" class="s-t small">h<tspan dy="3" font-size="9">t</tspan></text>
+        <line x1="270" y1="140" x2="270" y2="40" class="s-arrow"/>
+        <text x="270" y="30" class="s-t small" text-anchor="middle">y<tspan dy="3" font-size="9">t</tspan></text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 9. DEMO INTERACTIVE -->
+  <section class="slide">
+    <div class="section-label">02 · SimpleRNN · Démo</div>
+    <h2>Traitement mot par mot : l'état caché évolue</h2>
+    <div class="demo">
+      <div class="tokens" id="demoTokens"></div>
+      <div class="hidden-panel">
+        <div class="hbars" id="hbars"></div>
+        <div class="hinfo" id="hinfo"></div>
+      </div>
+      <div class="controls">
+        <button id="dReset" class="btn ghost">⟲ Reset</button>
+        <button id="dStep" class="btn">Mot suivant ▶</button>
+        <button id="dPlay" class="btn ghost">Auto ⏵</button>
+      </div>
+      <p class="note">Les 6 barres représentent un état caché h<sub>t</sub> de dimension 6 (valeurs entre −1 et 1). Chaque nouveau mot modifie l'état en tenant compte de l'état précédent. Les poids utilisés sont fictifs, à but pédagogique.</p>
+    </div>
+  </section>
+
+  <!-- 10. POIDS PARTAGES / DEROULEMENT -->
+  <section class="slide">
+    <div class="section-label">02 · SimpleRNN</div>
+    <h2>Réseau déroulé et partage des poids</h2>
+    <svg viewBox="0 0 900 270" class="svg-unroll">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="s-head"/></marker></defs>
+      <g id="unroll"></g>
+    </svg>
+    <div class="grid cols-3 mini">
+      <div class="card"><h3>Même cellule</h3><p>Les matrices W<sub>xh</sub>, W<sub>hh</sub> et b sont <b>identiques</b> à chaque pas de temps.</p></div>
+      <div class="card"><h3>Moins de paramètres</h3><p>Le nombre de paramètres ne dépend pas de la longueur de la séquence.</p></div>
+      <div class="card"><h3>Contexte</h3><p>Pour traiter « excellent », h<sub>5</sub> contient un résumé de « Le film était vraiment ».</p></div>
+    </div>
+  </section>
+
+  <!-- 11. FORWARD -->
+  <section class="slide">
+    <div class="section-label">03 · Apprentissage</div>
+    <h2>Forward propagation</h2>
+    <div class="timeline">
+      <div class="tl"><b>1</b><div><h3>Initialisation</h3><p>h<sub>0</sub> = vecteur de zéros.</p></div></div>
+      <div class="tl"><b>2</b><div><h3>Boucle sur la séquence</h3><p>Pour t = 1…T : h<sub>t</sub> = tanh(W<sub>xh</sub>x<sub>t</sub> + W<sub>hh</sub>h<sub>t−1</sub> + b).</p></div></div>
+      <div class="tl"><b>3</b><div><h3>Sortie</h3><p>ŷ = softmax(W<sub>hy</sub>·h<sub>T</sub> + c), par exemple positif / négatif.</p></div></div>
+      <div class="tl"><b>4</b><div><h3>Perte</h3><p>On compare ŷ à la vraie étiquette avec une fonction de perte (cross-entropy).</p></div></div>
+    </div>
+  </section>
+
+  <!-- 12. BPTT -->
+  <section class="slide">
+    <div class="section-label">03 · Apprentissage</div>
+    <h2>Backpropagation Through Time (BPTT)</h2>
+    <p class="lead">On <b>déroule</b> le réseau sur tous les pas de temps puis on applique la rétropropagation classique, de t = T jusqu'à t = 1.</p>
+    <div class="split">
+      <div class="formula-box">
+        <div class="formula small-f">∂L/∂W = Σ<sub>t</sub> ∂L<sub>t</sub>/∂W</div>
+        <div class="formula small-f">∂h<sub>T</sub>/∂h<sub>k</sub> = Π<sub>i=k+1..T</sub> W<sub>hh</sub>ᵀ · diag(tanh′)</div>
+        <p class="note">Les gradients de chaque pas de temps sont <b>additionnés</b>, car les poids sont partagés.</p>
+      </div>
+      <ol class="steps">
+        <li><b>Forward</b> complet sur la séquence, on mémorise tous les h<sub>t</sub>.</li>
+        <li><b>Calcul de la perte</b> L.</li>
+        <li><b>Backward</b> : le gradient remonte du temps T vers 1 en traversant chaque cellule.</li>
+        <li><b>Mise à jour</b> : W ← W − η·∂L/∂W (descente de gradient, Adam, etc.).</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 13. TANH -->
+  <section class="slide">
+    <div class="section-label">03 · Apprentissage · Démo</div>
+    <h2>Rôle de la fonction d'activation Tanh</h2>
+    <div class="split">
+      <div>
+        <canvas id="tanhCanvas" width="520" height="320"></canvas>
+        <div class="slider-row"><label for="tanhX">x = <b id="tanhXv">0.0</b></label><input type="range" id="tanhX" min="-5" max="5" step="0.1" value="0"></div>
+        <div class="readout" id="tanhRead"></div>
+      </div>
+      <ul class="bullets">
+        <li><b>Non-linéarité</b> : sans elle, le réseau resterait une simple transformation linéaire.</li>
+        <li><b>Sortie bornée</b> dans [−1, 1] : stabilise les valeurs de l'état caché.</li>
+        <li><b>Centrée sur 0</b> : meilleure dynamique qu'une sigmoïde pour la récurrence.</li>
+        <li><b>Dérivée</b> tanh′(x) = 1 − tanh²(x) ≤ 1 : elle <u>écrase</u> les gradients quand |x| est grand (saturation).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 14. VANISHING -->
+  <section class="slide">
+    <div class="section-label">04 · Limites · Démo</div>
+    <h2>Vanishing gradient</h2>
+    <p class="lead">Lors de la BPTT, le gradient est multiplié par un facteur à chaque pas en arrière. Si ce facteur est &lt; 1, il <b>s'éteint</b> exponentiellement.</p>
+    <div class="vg">
+      <div class="vg-chart" id="vgChart"></div>
+      <div class="vg-axis"><span>← pas anciens (t = 1)</span><span>pas récents (t = T) →</span></div>
+      <div class="slider-row"><label for="vgF">Facteur par pas : <b id="vgFv">0.70</b></label><input type="range" id="vgF" min="0.3" max="1.3" step="0.01" value="0.7"></div>
+      <div class="slider-row"><label for="vgT">Longueur T : <b id="vgTv">20</b></label><input type="range" id="vgT" min="5" max="50" step="1" value="20"></div>
+      <div class="readout" id="vgRead"></div>
+    </div>
+  </section>
+
+  <!-- 15. LIMITES -->
+  <section class="slide">
+    <div class="section-label">04 · Limites</div>
+    <h2>Autres limites des RNN classiques</h2>
+    <div class="grid cols-3">
+      <div class="card warn"><h3>Dépendances lointaines</h3><p>Dans « Le chat que j'ai adopté il y a longtemps <b>est</b> mignon », le lien chat → est est difficile à retenir.</p></div>
+      <div class="card warn"><h3>Longues séquences</h3><p>L'état caché est un résumé de taille fixe : il sature et oublie le début.</p></div>
+      <div class="card warn"><h3>Pas de parallélisation</h3><p>h<sub>t</sub> dépend de h<sub>t−1</sub> : impossible de calculer tous les pas en même temps, l'entraînement est lent.</p></div>
+    </div>
+    <p class="note">Gradient explosif (facteur &gt; 1) : autre risque, souvent atténué par le <i>gradient clipping</i>.</p>
+  </section>
+
+  <!-- 16. CONCLUSION -->
+  <section class="slide">
+    <h2>Synthèse et ouverture</h2>
+    <div class="grid cols-2">
+      <div class="card ok"><h3>À retenir</h3>
+        <ul class="bullets tight">
+          <li>Un RNN traite une séquence pas à pas avec un état caché.</li>
+          <li>Les poids sont partagés entre tous les pas de temps.</li>
+          <li>L'apprentissage utilise la BPTT avec activation Tanh.</li>
+          <li>Il souffre du vanishing gradient et d'un calcul séquentiel.</li>
+        </ul>
+      </div>
+      <div class="card"><h3>Pour aller plus loin</h3>
+        <ul class="bullets tight">
+          <li><b>LSTM</b> et <b>GRU</b> : portes pour mieux conserver l'information.</li>
+          <li><b>Mécanisme d'attention</b> : accès direct aux mots éloignés.</li>
+          <li><b>Transformers</b> : traitement parallèle de toute la séquence.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="thanks">Merci pour votre attention 🙏</p>
+  </section>
+
+</main>
+
+<nav class="nav">
+  <button id="prev" class="nbtn" aria-label="Précédent">◀</button>
+  <div id="dots" class="dots"></div>
+  <span id="counter" class="counter"></span>
+  <button id="next" class="nbtn" aria-label="Suivant">▶</button>
+  <button id="fs" class="nbtn" aria-label="Plein écran" title="Plein écran (F)">⛶</button>
+</nav>
+
+<script src="script.js"></script>
+</body>
+</html>
